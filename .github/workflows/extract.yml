@@ -59,8 +59,15 @@ jobs:
           ls app
           grep -rho "workbench.web.main.js" app 2>/dev/null | head -2
 
+      - name: Copy gallery sources
+        run: |
+          mkdir -p gallery
+          cp app/*/resources/app/out/vs/code/electron-utility/sharedProcess/sharedProcessMain.js gallery/ 2>/dev/null || true
+          cp app/*/resources/app/out/vs/workbench/workbench.desktop.main.js gallery/ 2>/dev/null || true
+          ls -lh gallery
+
       - uses: actions/upload-artifact@v4
         with:
-          name: product-config
-          path: app/**/product.json
+          name: gallery-sources
+          path: gallery/*
           if-no-files-found: warn
