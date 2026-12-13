@@ -12,43 +12,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download installer parts
+      - name: Download the installer parts
         run: |
           BASE=https://github.com/ylh440104/vscode-desktop-inspect/releases/download/installer
           for part in part-aa part-ab part-ac part-ad; do
             curl -sL "$BASE/$part" -o "$part"
-            ls -lh "$part"
           done
           cat part-* > installer.exe
           ls -lh installer.exe
           file installer.exe
 
-      - name: Install extractors
+      - name: Download the portable archive
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq innoextract p7zip-full
-
-      - name: Extract
-        run: |
-          mkdir -p out
-          innoextract -e -d out installer.exe 2>&1 | tail -10 || true
-          if [ -z "$(find out -name product.json | head -1)" ]; then
-            7z x -oout installer.exe > /dev/null 2>&1 || true
-          fi
-          find out -maxdepth 3 -type d | head -25
+          curl -sL "https://update.code.visualstudio.com/1.150.0/win32-arm64-archive/stable" -o archive.zip
+          ls -lh archive.zip
+          mkdir -p app
+          unzip -q archive.zip -d app
+          find app -maxdepth 2 -type d | head -10
 
       - name: Show product configuration
         run: |
-          P=$(find out -name product.json | head -1)
+          P=$(find app -name product.json | head -1)
           echo "product=$P"
           if [ -n "$P" ]; then python3 tools/show_product.py "$P"; fi
 
       - name: Find marketplace references
         run: |
-          grep -rho "https://[a-zA-Z0-9./_-]*marketplace[a-zA-Z0-9./_-]*" out 2>/dev/null | sort -u | head -20
+          grep -rho "https://[a-zA-Z0-9./_-]*marketplace[a-zA-Z0-9./_-]*" app 2>/dev/null | sort -u | head -20
+          echo "---- files mentioning extensionsGallery"
+          grep -rl "extensionsGallery" app 2>/dev/null | head -10
+
+      - name: Inspect web workbench gallery gating
+        run: |
+          ls app
+          grep -rho "workbench.web.main.js" app 2>/dev/null | head -2
 
       - uses: actions/upload-artifact@v4
         with:
           name: product-config
-          path: out/**/product.json
+          path: app/**/product.json
           if-no-files-found: warn
