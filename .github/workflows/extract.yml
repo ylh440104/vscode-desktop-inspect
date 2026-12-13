@@ -59,6 +59,19 @@ jobs:
           ls app
           grep -rho "workbench.web.main.js" app 2>/dev/null | head -2
 
+      - name: Inspect renderer layout
+        run: |
+          APP=$(ls -d app/*/resources/app | head -1)
+          echo "app=$APP"
+          ls "$APP/out/vs/workbench" | head -20
+          echo "---- code browser html"
+          find "$APP/out/vs/code" -maxdepth 3 -name "*.html" | head -10
+          echo "---- electron references in workbench bundle"
+          grep -c "require(\"electron\")" "$APP/out/vs/workbench/workbench.desktop.main.js" || true
+          grep -o "require(\"[a-z]*\")" "$APP/out/vs/workbench/workbench.desktop.main.js" 2>/dev/null | sort | uniq -c | head -10
+          echo "---- web bundle present"
+          ls "$APP/out/vs/workbench" | grep -i web | head -5
+
       - name: Copy gallery sources
         run: |
           mkdir -p gallery
