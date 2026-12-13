@@ -36,6 +36,18 @@ jobs:
           echo "product=$P"
           if [ -n "$P" ]; then python3 tools/show_product.py "$P"; fi
 
+      - name: Inspect gallery client headers
+        run: |
+          for f in $(grep -rl "X-Market-Client-Id" app 2>/dev/null | head -3); do
+            echo "file=$f"
+            python3 tools/context.py "$f" "X-Market-Client-Id" 2>/dev/null | head -40
+          done
+          echo "---- gallery url"
+          for f in $(grep -rl "_apis/public/gallery" app 2>/dev/null | head -3); do
+            echo "file=$f"
+            python3 tools/context.py "$f" "api-version" 2>/dev/null | head -20
+          done
+
       - name: Find marketplace references
         run: |
           grep -rho "https://[a-zA-Z0-9./_-]*marketplace[a-zA-Z0-9./_-]*" app 2>/dev/null | sort -u | head -20
